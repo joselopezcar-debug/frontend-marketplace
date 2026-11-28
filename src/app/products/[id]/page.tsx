@@ -41,28 +41,44 @@ export default async function ProductDetailPage({
         ← Volver a productos
       </Link>
 
-      <div className="bg-white border border-gray-200 rounded-lg p-8">
-        <h1 className="text-4xl font-bold text-gray-900 mb-4">
-          {product.nombre}
-        </h1>
-
-        <div className="text-3xl font-bold text-gray-900 mb-6">
-          S/ {product.precio}
-        </div>
-
-        {product.descripcion && (
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-2">
-              Descripción
-            </h2>
-            <p className="text-gray-600 leading-relaxed">
-              {product.descripcion}
-            </p>
-          </div>
+      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        {product.ImageUrl && (
+          <img
+            src={product.ImageUrl}
+            alt={product.nombre}
+            className="w-full max-h-96 object-cover bg-gray-100"
+          />
         )}
 
-        <div className="pt-6 border-t border-gray-200 text-sm text-gray-500">
-          ID del producto: {product.id}
+        <div className="p-8">
+          {product.Category && (
+            <span className="inline-block text-xs font-medium bg-gray-100 text-gray-700 px-3 py-1 rounded-full mb-3">
+              {product.Category.nombre}
+            </span>
+          )}
+
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            {product.nombre}
+          </h1>
+
+          <div className="text-3xl font-bold text-gray-900 mb-6">
+            S/ {product.precio}
+          </div>
+
+          {product.descripcion && (
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-2">
+                Descripción
+              </h2>
+              <p className="text-gray-600 leading-relaxed">
+                {product.descripcion}
+              </p>
+            </div>
+          )}
+
+          <div className="pt-6 border-t border-gray-200 text-sm text-gray-500">
+            ID del producto: {product.id}
+          </div>
         </div>
       </div>
     </div>

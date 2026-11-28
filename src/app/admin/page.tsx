@@ -1,23 +1,35 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Product, ApiResponse } from '@/types/product';
+import { Product, Category, ApiResponse } from '@/types/product';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
 export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     nombre: '',
     precio: '',
     descripcion: '',
+    ImageUrl: '',
+    CategoryId: '',
   });
   const [editingId, setEditingId] = useState<number | null>(null);
 
   useEffect(() => {
     fetchProducts();
+    fetchCategories();
   }, []);
+
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token');
+    return {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+  };
 
   const fetchProducts = async () => {
     try {
@@ -31,6 +43,16 @@ export default function AdminPage() {
     }
   };
 
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch(`${API_URL}/categories`);
+      const data: ApiResponse<Category[]> = await res.json();
+      if (data.success) setCategories(data.data);
+    } catch (error) {
+      console.error('Error:', error);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const url = editingId
@@ -41,18 +63,23 @@ export default function AdminPage() {
     try {
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           nombre: formData.nombre,
           precio: parseFloat(formData.precio),
           descripcion: formData.descripcion || undefined,
+          ImageUrl: formData.ImageUrl || undefined,
+          CategoryId: formData.CategoryId ? parseInt(formData.CategoryId) : undefined,
         }),
       });
 
       if (res.ok) {
-        setFormData({ nombre: '', precio: '', descripcion: '' });
+        setFormData({ nombre: '', precio: '', descripcion: '', ImageUrl: '', CategoryId: '' });
         setEditingId(null);
         fetchProducts();
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Error al guardar producto');
       }
     } catch (error) {
       console.error('Error:', error);
@@ -64,6 +91,8 @@ export default function AdminPage() {
       nombre: product.nombre,
       precio: product.precio.toString(),
       descripcion: product.descripcion || '',
+      ImageUrl: product.ImageUrl || '',
+      CategoryId: product.CategoryId ? product.CategoryId.toString() : '',
     });
     setEditingId(product.id);
   };
@@ -74,6 +103,7 @@ export default function AdminPage() {
     try {
       const res = await fetch(`${API_URL}/products/${id}`, {
         method: 'DELETE',
+        headers: getAuthHeaders(),
       });
       if (res.ok) fetchProducts();
     } catch (error) {
@@ -82,7 +112,7 @@ export default function AdminPage() {
   };
 
   const handleCancel = () => {
-    setFormData({ nombre: '', precio: '', descripcion: '' });
+    setFormData({ nombre: '', precio: '', descripcion: '', ImageUrl: '', CategoryId: '' });
     setEditingId(null);
   };
 
@@ -115,10 +145,8 @@ export default function AdminPage() {
                   type="text"
                   required
                   value={formData.nombre}
-                  onChange={(e) =>
-                    setFormData({ ...formData, nombre: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-900 text-gray-900"
+                  onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 />
               </div>
 
@@ -131,10 +159,39 @@ export default function AdminPage() {
                   step="0.01"
                   required
                   value={formData.precio}
-                  onChange={(e) =>
-                    setFormData({ ...formData, precio: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-900 text-gray-900"
+                  onChange={(e) => setFormData({ ...formData, precio: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Categoría
+                </label>
+                <select
+                  value={formData.CategoryId}
+                  onChange={(e) => setFormData({ ...formData, CategoryId: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                >
+                  <option value="">Sin categoría</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  URL de Imagen
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={formData.ImageUrl}
+                  onChange={(e) => setFormData({ ...formData, ImageUrl: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 />
               </div>
 
@@ -145,10 +202,8 @@ export default function AdminPage() {
                 <textarea
                   rows={3}
                   value={formData.descripcion}
-                  onChange={(e) =>
-                    setFormData({ ...formData, descripcion: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-900 text-gray-900"
+                  onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 />
               </div>
 
@@ -182,6 +237,9 @@ export default function AdminPage() {
                     Nombre
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Categoría
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                     Precio
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">
@@ -195,8 +253,11 @@ export default function AdminPage() {
                     <td className="px-6 py-4 text-sm text-gray-900">
                       {product.nombre}
                     </td>
+                    <td className="px-6 py-4 text-sm text-gray-600">
+                      {product.Category?.nombre || '-'}
+                    </td>
                     <td className="px-6 py-4 text-sm text-gray-900">
-                      ${product.precio}
+                      S/ {product.precio}
                     </td>
                     <td className="px-6 py-4 text-sm text-right">
                       <button
